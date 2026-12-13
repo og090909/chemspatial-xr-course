@@ -127,19 +127,15 @@
     #cinema-exit-hint { display: none; }
     body.cinema-mode #cinema-exit-hint { display: flex; }
 
-    /* Flashcard 3D flip */
-    .fc-scene { perspective: 1000px; }
-    .fc-card {
-      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-      transform-style: preserve-3d;
-      position: relative;
+    /* Flashcard auto-height flip (immune to parent transform animations) */
+    .fc-scene { display: block; }
+    .fc-card { position: relative; transition: box-shadow 0.25s ease, transform 0.2s ease; }
+    .fc-card:hover { transform: translateY(-1px); }
+    @keyframes fcFaceEnter {
+      0% { opacity: 0; transform: scale(0.985) translateY(4px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
     }
-    .fc-card.flipped { transform: rotateY(180deg); }
-    .fc-face {
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
-    }
-    .fc-back { transform: rotateY(180deg); }
+    .fc-face-enter { animation: fcFaceEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 
     /* Distractor pills */
     .distractor-chip { transition: all 0.2s ease; }
@@ -247,7 +243,7 @@
       <div class="leading-tight min-w-0">
         <div class="flex items-center gap-1.5 flex-wrap">
           <h1 class="text-sm xl:text-base font-black tracking-tight text-slate-900 whitespace-nowrap">ChemSpatial XR</h1>
-          <span class="hidden md:inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200 whitespace-nowrap">ESIQIE · Extraordinario</span>
+          <span class="hidden min-[1380px]:inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200 whitespace-nowrap">ESIQIE · Extraordinario</span>
         </div>
         <p class="hidden 2xl:block text-[11px] text-slate-600 font-semibold truncate">Curso Completo y Extraordinario (1.º, 2.º y 3.º Parcial) · Prof. Mirla Zaleta Cruz</p>
       </div>
@@ -372,12 +368,15 @@
         </div>
 
         <div class="flex-1 min-w-0">
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center justify-between gap-1.5">
             <div class="flex items-center gap-1.5 min-w-0">
               <span class="text-sm sm:text-base font-black text-slate-900 tracking-tight truncate">Orbe Sofi</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 border border-teal-200 whitespace-nowrap">Voz Leda · Studio HD</span>
+              <span class="hidden sm:inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 border border-teal-200 whitespace-nowrap">Voz Leda · HD</span>
             </div>
-            <span id="orb-mood-pill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 whitespace-nowrap">Serena</span>
+            <div class="flex items-center gap-1 shrink-0">
+              <span id="sofi-lesson-pill" class="mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200 whitespace-nowrap">Lec. 1/14</span>
+              <span id="orb-mood-pill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 whitespace-nowrap">Serena</span>
+            </div>
           </div>
           <p id="sofi-status" class="text-[11px] sm:text-xs text-slate-600 font-medium truncate mt-0.5">El orbe reacciona a tus respuestas y al 3D ✨</p>
 
@@ -410,8 +409,14 @@
         </div>
       </div>
 
-      <!-- Collapsible Leda Audio Settings -->
-      <div id="voice-settings" class="hidden mt-3 p-2.5 rounded-xl bg-white/90 border border-slate-200 space-y-2.5 text-[11px]">
+      <!-- Compact Personal Progress Strip (Visible on all tabs) -->
+      <div id="personal-progress-strip" class="mt-2 pt-2 border-t border-slate-200/80 flex items-center justify-between gap-2 text-[11px]">
+        <span id="personal-progress-summary" class="font-bold text-slate-700 truncate">🎯 0/42 preguntas (0%) · 📘 0/14 lecciones</span>
+        <span id="progress-saved-badge" class="mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap shrink-0">✓ Guardado</span>
+      </div>
+
+      <!-- Collapsible Leda Audio Settings & Personal Progress Backup -->
+      <div id="voice-settings" class="hidden mt-2.5 p-2.5 rounded-xl bg-white/90 border border-slate-200 space-y-2.5 text-[11px]">
         <div class="flex items-center justify-between gap-2 text-teal-800">
           <span class="font-bold">🎙️ Audio de estudio pregrabado — Voz Leda</span>
           <span class="mono text-[10px] text-emerald-700 font-bold">24 audios Studio HD · Leda es-MX</span>
@@ -426,15 +431,24 @@
             <input id="voice-rate" type="range" min="0.85" max="1.30" step="0.05" value="1.00" class="w-full" oninput="updateVoiceParams()" />
           </div>
         </div>
-        <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/80">
-          <button onclick="testLedaVoice()" class="glass-pill rounded-lg px-2.5 py-1 text-[11px] font-bold text-teal-800 flex items-center gap-1">
+        <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t border-slate-200/80">
+          <button onclick="testLedaVoice()" class="glass-pill rounded-lg px-2 py-1 text-[11px] font-bold text-teal-800 flex items-center gap-1">
             <i data-lucide="volume-2" class="w-3 h-3 text-teal-600"></i>
             <span>Probar voz Leda</span>
           </button>
-          <button onclick="resetSavedProgress()" class="glass-pill rounded-lg px-2.5 py-1 text-[11px] font-bold text-rose-700 flex items-center gap-1">
+          <button onclick="exportPersonalProgress()" class="glass-pill rounded-lg px-2 py-1 text-[11px] font-bold text-sky-800 flex items-center gap-1">
+            <i data-lucide="download" class="w-3 h-3 text-sky-600"></i>
+            <span>Exportar respaldo (.json)</span>
+          </button>
+          <button onclick="document.getElementById('progress-import-file')?.click()" class="glass-pill rounded-lg px-2 py-1 text-[11px] font-bold text-indigo-800 flex items-center gap-1">
+            <i data-lucide="upload" class="w-3 h-3 text-indigo-600"></i>
+            <span>Importar respaldo</span>
+          </button>
+          <button onclick="resetSavedProgress()" class="glass-pill rounded-lg px-2 py-1 text-[11px] font-bold text-rose-700 flex items-center gap-1 ml-auto">
             <i data-lucide="trash-2" class="w-3 h-3 text-rose-500"></i>
             <span>Reiniciar progreso</span>
           </button>
+          <input type="file" id="progress-import-file" class="hidden" accept=".json,application/json" onchange="importPersonalProgress(this.files && this.files[0]); this.value='';" />
         </div>
       </div>
     </div>
@@ -486,7 +500,7 @@
   </div>
 
   <!-- Toast -->
-  <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 glass-panel rounded-full px-4 py-2 text-xs font-bold text-slate-800 shadow-xl"></div>
+  <div id="toast" class="hidden fixed top-[68px] left-1/2 -translate-x-1/2 lg:left-[calc((100vw-497px)/2)] z-50 glass-panel rounded-full px-4 py-2 text-xs font-bold text-slate-800 shadow-xl max-w-[90vw] text-center"></div>
 
 <script>
 // ============================================================================
@@ -3117,25 +3131,27 @@ body.dark-mode .sl-station-btn:active:not(:disabled) {
 
   function createFallbackSprite(THREE, text, bgColor, textColor, borderColor) {
     const c = document.createElement('canvas');
+    const isVeryLong = text.length > 22;
     const isLong = text.length > 13;
-    c.width = isLong ? 460 : 280;
-    c.height = 96;
+    c.width = isVeryLong ? 520 : isLong ? 460 : 280;
+    c.height = 104;
     const ctx = c.getContext('2d');
     ctx.fillStyle = bgColor || 'rgba(255,255,255,0.94)';
-    drawRoundedRect(ctx, 12, 16, c.width - 24, 64, 24);
+    drawRoundedRect(ctx, 10, 12, c.width - 20, 80, 26);
     ctx.fill();
     ctx.strokeStyle = borderColor || 'rgba(13,148,136,0.48)';
     ctx.lineWidth = 4;
     ctx.stroke();
     ctx.fillStyle = textColor || '#0f172a';
-    ctx.font = isLong ? 'bold 28px Inter, system-ui, sans-serif' : 'bold 32px Inter, system-ui, sans-serif';
+    ctx.font = isVeryLong ? 'bold 25px Inter, system-ui, sans-serif' : isLong ? 'bold 28px Inter, system-ui, sans-serif' : 'bold 32px Inter, system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(text, c.width / 2, 48, c.width - 44);
+    ctx.fillText(text, c.width / 2, 54, c.width - 44);
     const tex = new THREE.CanvasTexture(c);
     tex.needsUpdate = true;
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
-    sprite.scale.set(isLong ? 1.52 : 0.94, 0.32, 1);
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+    sprite.renderOrder = 25;
+    sprite.scale.set(isVeryLong ? 1.64 : isLong ? 1.52 : 0.94, 0.34, 1);
     return sprite;
   }
 
@@ -3761,17 +3777,20 @@ body.dark-mode .sl-station-btn:active:not(:disabled) {
       cell3D.electrons.push(sphere);
     }
 
-    // Etiquetas flotantes 3D explícitas (fijas + dinámicas)
-    const lblAnode = makeLabel('ÁNODO (Oxida)', 'rgba(255,255,255,0.94)', '#0369a1');
-    lblAnode.position.set(-1.65, -1.48, 0.48);
+    // Etiquetas flotantes 3D explícitas (fijas + dinámicas, sin traslape con OLED ni HUD)
+    const lblAnode = makeLabel('ÁNODO (Oxida)', 'rgba(255,255,255,0.95)', '#0369a1');
+    lblAnode.position.set(-1.65, -1.24, 0.65);
+    lblAnode.scale.set(1.16, 0.26, 1);
     parentGroup.add(lblAnode);
 
-    const lblCathode = makeLabel('CÁTODO (Reduce)', 'rgba(255,255,255,0.94)', '#0f766e');
-    lblCathode.position.set(1.65, -1.48, 0.48);
+    const lblCathode = makeLabel('CÁTODO (Reduce)', 'rgba(255,255,255,0.95)', '#0f766e');
+    lblCathode.position.set(1.65, -1.24, 0.65);
+    lblCathode.scale.set(1.24, 0.26, 1);
     parentGroup.add(lblCathode);
 
-    const lblSaltBridge = makeLabel('Puente Salino KCl', 'rgba(255,255,255,0.94)', '#0f172a');
-    lblSaltBridge.position.set(0, 1.44, 0.28);
+    const lblSaltBridge = makeLabel('Puente Salino KCl', 'rgba(255,255,255,0.95)', '#0f172a');
+    lblSaltBridge.position.set(0, 1.38, 0.35);
+    lblSaltBridge.scale.set(1.26, 0.25, 1);
     parentGroup.add(lblSaltBridge);
 
     // Estado inicial por defecto (pila clásica Zn || Cu) + sincronización inmediata del tema activo
@@ -3885,54 +3904,51 @@ body.dark-mode .sl-station-btn:active:not(:disabled) {
     }
 
     const THREE = cell3D.THREE;
-    const vmText = 'E_celda = ' + (res.eCellFormatted || formatSignedVoltage(res.eCell || 0, 4));
-    replaceDynamicSprite(
-      'voltmeterSprite',
-      vmText,
-      new THREE.Vector3(0, 2.74, 0.22),
-      spontaneous ? 'rgba(236,253,245,0.96)' : 'rgba(255,241,242,0.96)',
-      spontaneous ? '#065f46' : '#9f1239',
-      [1.72, 0.36]
-    );
+    if (cell3D.voltmeterSprite) {
+      cell3D.root.remove(cell3D.voltmeterSprite);
+      if (cell3D.voltmeterSprite.material && cell3D.voltmeterSprite.material.map) cell3D.voltmeterSprite.material.map.dispose();
+      if (cell3D.voltmeterSprite.material) cell3D.voltmeterSprite.material.dispose();
+      cell3D.voltmeterSprite = null;
+    }
 
     const flowText = spontaneous ? 'Flujo e⁻ →' : 'Sin flujo e⁻ espontáneo';
     replaceDynamicSprite(
       'flowSprite',
       flowText,
-      new THREE.Vector3(-1.26, 2.38, 0.22),
+      new THREE.Vector3(0, 2.66, 0.22),
       spontaneous ? 'rgba(240,249,255,0.95)' : 'rgba(254,242,242,0.95)',
       spontaneous ? '#0284c7' : '#be123c',
-      spontaneous ? [1.05, 0.30] : [1.52, 0.30]
+      spontaneous ? [1.10, 0.26] : [1.52, 0.26]
     );
 
     const bridgeFlowText = spontaneous ? '← Cl⁻  |  K⁺ →' : 'Iones KCl en reposo';
     replaceDynamicSprite(
       'bridgeFlowSprite',
       bridgeFlowText,
-      new THREE.Vector3(0, 0.88, 0.26),
-      spontaneous ? 'rgba(250,245,255,0.94)' : 'rgba(248,250,252,0.90)',
+      new THREE.Vector3(0, 0.72, 0.35),
+      spontaneous ? 'rgba(250,245,255,0.95)' : 'rgba(248,250,252,0.92)',
       spontaneous ? '#6d28d9' : '#64748b',
-      spontaneous ? [1.14, 0.26] : [1.34, 0.26]
+      spontaneous ? [1.12, 0.24] : [1.34, 0.24]
     );
 
-    const aBadge = (a.inertPt ? 'Pt | ' : '') + a.ox + ' / ' + a.red;
+    const aBadge = (a.inertPt || a.inert ? 'Pt | ' : '') + a.ox + ' / ' + a.red;
     replaceDynamicSprite(
       'anodePairSprite',
       aBadge,
-      new THREE.Vector3(-2.15, 1.38, 0.24),
-      'rgba(255,255,255,0.93)',
+      new THREE.Vector3(-1.68, 0.90, 0.42),
+      'rgba(255,255,255,0.94)',
       '#0f172a',
-      [1.36, 0.29]
+      [1.30, 0.27]
     );
 
-    const cBadge = c.ox + ' / ' + c.red + (c.inertPt ? ' | Pt' : '');
+    const cBadge = c.ox + ' / ' + c.red + (c.inertPt || c.inert ? ' | Pt' : '');
     replaceDynamicSprite(
       'cathodePairSprite',
       cBadge,
-      new THREE.Vector3(2.15, 1.38, 0.24),
-      'rgba(255,255,255,0.93)',
+      new THREE.Vector3(1.68, 0.90, 0.42),
+      'rgba(255,255,255,0.94)',
       '#0f172a',
-      [1.36, 0.29]
+      [1.36, 0.27]
     );
   }
 
@@ -3942,19 +3958,16 @@ body.dark-mode .sl-station-btn:active:not(:disabled) {
     const time = typeof t === 'number' ? t : (Date.now() * 0.001);
     applyStation4ThemeMaterials(isDarkThemeActive());
 
-    // 5a. 10 electrones e⁻ + halos suaves + estela en el cable superior
+    // 5a. 10 electrones e⁻ + halos suaves + estela en el cable superior (entran/salen por los bornes del voltímetro sin tapar la pantalla OLED)
     if (cell3D.isSpontaneous && cell3D.electrons.length > 0) {
       const speed = cell3D.flowSpeed || 0.22;
       for (let i = 0; i < cell3D.electrons.length; i++) {
         const eMesh = cell3D.electrons[i];
-        eMesh.visible = true;
         const u = (time * speed + eMesh.userData.phase) % 1;
         const pos = cell3D.wireCurve.getPointAt(u);
         eMesh.position.copy(pos);
-        // Pequeña elevación en Z al cruzar frente al voltímetro para visibilidad nítida
-        if (u > 0.38 && u < 0.62) {
-          eMesh.position.z += 0.20 * Math.sin(((u - 0.38) / 0.24) * Math.PI);
-        }
+        const insideMeter = u > 0.37 && u < 0.63;
+        eMesh.visible = !insideMeter;
         const pulse = 0.88 + 0.22 * Math.sin(time * 5.2 + i * 0.9);
         eMesh.scale.setScalar(pulse);
 
@@ -3966,13 +3979,10 @@ body.dark-mode .sl-station-btn:active:not(:disabled) {
 
         if (eMesh.userData.trail) {
           const trailMesh = eMesh.userData.trail;
-          trailMesh.visible = true;
           const uTrail = (u - 0.022 + 1) % 1;
           const tPos = cell3D.wireCurve.getPointAt(uTrail);
           trailMesh.position.copy(tPos);
-          if (uTrail > 0.38 && uTrail < 0.62) {
-            trailMesh.position.z += 0.20 * Math.sin(((uTrail - 0.38) / 0.24) * Math.PI);
-          }
+          trailMesh.visible = !(uTrail > 0.37 && uTrail < 0.63);
           trailMesh.scale.setScalar(0.82 + 0.16 * Math.sin(time * 5.2 + i * 0.9));
         }
       }
@@ -4319,33 +4329,36 @@ body.dark-mode .sl-station-btn:active:not(:disabled) {
 
   function createFallbackSprite(THREE, text, bgColor, textColor, borderColor) {
     if (typeof document === 'undefined') {
-      const mat = new THREE.SpriteMaterial({ transparent: true });
+      const mat = new THREE.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false });
       const sp = new THREE.Sprite(mat);
-      sp.scale.set(1.4, 0.32, 1);
+      sp.renderOrder = 25;
+      sp.scale.set(1.4, 0.34, 1);
       return sp;
     }
     const c = document.createElement('canvas');
+    const isVeryLong = text.length > 22;
     const isLong = text.length > 15;
-    c.width = isLong ? 512 : 300;
-    c.height = 96;
+    c.width = isVeryLong ? 540 : isLong ? 512 : 300;
+    c.height = 104;
     const ctx = c.getContext('2d');
     if (ctx) {
       ctx.fillStyle = bgColor || 'rgba(255,255,255,0.95)';
-      drawRoundedRect(ctx, 12, 16, c.width - 24, 64, 24);
+      drawRoundedRect(ctx, 10, 12, c.width - 20, 80, 26);
       ctx.fill();
       ctx.strokeStyle = borderColor || 'rgba(13,148,136,0.48)';
       ctx.lineWidth = 4;
       ctx.stroke();
       ctx.fillStyle = textColor || '#0f172a';
-      ctx.font = isLong ? 'bold 26px Inter, system-ui, sans-serif' : 'bold 31px Inter, system-ui, sans-serif';
+      ctx.font = isVeryLong ? 'bold 24px Inter, system-ui, sans-serif' : isLong ? 'bold 27px Inter, system-ui, sans-serif' : 'bold 31px Inter, system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(text, c.width / 2, 48, c.width - 44);
+      ctx.fillText(text, c.width / 2, 54, c.width - 44);
     }
     const tex = new THREE.CanvasTexture(c);
     tex.needsUpdate = true;
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
-    sprite.scale.set(isLong ? 1.62 : 1.02, 0.32, 1);
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+    sprite.renderOrder = 25;
+    sprite.scale.set(isVeryLong ? 1.72 : isLong ? 1.62 : 1.02, 0.34, 1);
     return sprite;
   }
 
@@ -5277,16 +5290,16 @@ body.dark-mode .sl-station-btn:active:not(:disabled) {
       }
     }
 
-    // 4.5 Etiquetas flotantes 3D claras (bureta, fase del matraz, precipitado/temperatura)
+    // 4.5 Etiquetas flotantes 3D claras (bureta, fase del matraz, precipitado/temperatura, sin traslape con aros de calor)
     const buretteBg = isClearTitrant ? 'rgba(240,249,255,0.96)' : 'rgba(250,245,255,0.96)';
     const buretteTxt = isClearTitrant ? '#0369a1' : '#6b21a8';
-    updateDynamicLabel('burette', method.buretteLabel, [1.08, 1.98, 0], buretteBg, buretteTxt, [1.46, 0.32]);
+    updateDynamicLabel('burette', method.buretteLabel, [1.28, 1.65, 0.25], buretteBg, buretteTxt, [1.46, 0.36]);
 
-    updateDynamicLabel('phase', visual.phaseLabel, [1.34, -0.58, 0.12], visual.phaseBg, visual.phaseTextColor, [1.72, 0.33]);
+    updateDynamicLabel('phase', visual.phaseLabel, [1.48, -0.18, 0.30], visual.phaseBg, visual.phaseTextColor, [1.74, 0.36]);
 
     const statusBg = method.heating ? 'rgba(255,247,237,0.96)' : 'rgba(241,245,249,0.96)';
     const statusTxt = method.heating ? '#c2410c' : '#334155';
-    updateDynamicLabel('status', method.tempLabel, [1.28, -1.36, 0.12], statusBg, statusTxt, [1.62, 0.31]);
+    updateDynamicLabel('status', method.tempLabel, [1.42, -0.88, 0.30], statusBg, statusTxt, [1.66, 0.35]);
     state.lastThemeDark = null;
     applyStation5ThemeMaterials(isDarkThemeActive());
 
@@ -6767,12 +6780,64 @@ const state = {
   examTimerId: null,
   examAnswers: {},
   examInputs: { A: {}, B: {} },
-  examGraded: { A: null, B: null }
+  examGraded: { A: null, B: null },
+  examBestScores: { A: null, B: null }
 };
 
 function getLessonSolvedSet(stepIdx) {
   if (!state.questionProgress[stepIdx]) state.questionProgress[stepIdx] = new Set();
   return state.questionProgress[stepIdx];
+}
+
+function getCourseProgressStats() {
+  const totalLessons = GUIDED_STEPS.length;
+  let totalQuestions = 0;
+  let solvedQuestions = 0;
+
+  for (let i = 0; i < totalLessons; i++) {
+    const step = GUIDED_STEPS[i];
+    const qLen = (step && Array.isArray(step.questions)) ? step.questions.length : 3;
+    totalQuestions += qLen;
+    const solvedSet = getLessonSolvedSet(i);
+    if (solvedSet.size >= qLen) {
+      state.completedSteps.add(i);
+    }
+    const lessonCount = state.completedSteps.has(i) && solvedSet.size === 0 ? qLen : Math.min(qLen, solvedSet.size);
+    solvedQuestions += lessonCount;
+  }
+
+  const completedLessons = state.completedSteps.size;
+  const questionsPct = totalQuestions > 0 ? Math.round((solvedQuestions / totalQuestions) * 100) : 0;
+  const lessonsPct = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
+
+  return {
+    solvedQuestions,
+    totalQuestions,
+    questionsPct,
+    completedLessons,
+    totalLessons,
+    lessonsPct
+  };
+}
+
+let progressSavedBadgeTimer = null;
+function updatePersonalProgressUI(savedNow = false) {
+  const stats = getCourseProgressStats();
+  const sumEl = document.getElementById('personal-progress-summary');
+  if (sumEl) {
+    sumEl.textContent = `🎯 ${stats.solvedQuestions}/${stats.totalQuestions} preguntas (${stats.questionsPct}%) · 📘 ${stats.completedLessons}/${stats.totalLessons} lecciones`;
+  }
+  const badgeEl = document.getElementById('progress-saved-badge');
+  if (badgeEl) {
+    badgeEl.textContent = savedNow ? '✓ Guardado ahora' : '✓ Guardado';
+    if (savedNow) {
+      if (progressSavedBadgeTimer) clearTimeout(progressSavedBadgeTimer);
+      progressSavedBadgeTimer = setTimeout(() => {
+        const b = document.getElementById('progress-saved-badge');
+        if (b) b.textContent = '✓ Guardado';
+      }, 2200);
+    }
+  }
 }
 
 // ============================================================================
@@ -6850,9 +6915,16 @@ function updateSofiPlayerUI() {
   const curEl = document.getElementById('sofi-time-cur');
   const durEl = document.getElementById('sofi-time-dur');
   const speedBtn = document.getElementById('btn-tts-speed');
+  const lessonPill = document.getElementById('sofi-lesson-pill');
+  const expectedKey = typeof getExpectedLessonAudioKey === 'function' ? getExpectedLessonAudioKey() : `step_${state.guidedStep}`;
+  const isSameLessonClip = Boolean(currentAudio && currentAudio.__clipKey === expectedKey);
+
+  if (lessonPill) {
+    lessonPill.textContent = `Lec. ${state.guidedStep + 1}/${GUIDED_STEPS.length}`;
+  }
 
   const isPlaying = Boolean(currentAudio && !currentAudio.paused && !currentAudio.ended);
-  const isPausedMid = Boolean(currentAudio && currentAudio.paused && currentAudio.currentTime > 0.05 && !currentAudio.ended);
+  const isPausedMid = Boolean(currentAudio && isSameLessonClip && currentAudio.paused && currentAudio.currentTime > 0.05 && !currentAudio.ended);
 
   if (playBtn) {
     const iconName = isPlaying ? 'pause' : isPausedMid ? 'play' : 'volume-2';
@@ -7035,20 +7107,39 @@ function startLedaAudioMeter(audioEl, hasAnalyser) {
   ledaLevelRafId = requestAnimationFrame(tick);
 }
 
+function getExpectedLessonAudioKey() {
+  return (state.mainTab === 'guided')
+    ? `step_${state.guidedStep}`
+    : (lastLessonAudioKey || `step_${state.guidedStep}`);
+}
+
 function playLedaClip(clipKey, subtitleText = '', force = false, moodOverride = 'speaking') {
   const resolvedKey = resolveLedaVariationKey(clipKey);
+  const isStepClip = Boolean(resolvedKey && resolvedKey.startsWith('step_'));
+  const stepIdx = isStepClip ? parseInt(resolvedKey.slice(5), 10) : -1;
+  const stepObj = (stepIdx >= 0 && Number.isInteger(stepIdx) && GUIDED_STEPS[stepIdx]) ? GUIDED_STEPS[stepIdx] : null;
+
   if (subtitleText) {
     lastSpokenText = subtitleText;
     updateXRHudSubtitle(subtitleText);
   }
   if (resolvedKey) {
     lastAudioKey = resolvedKey;
-    if (resolvedKey.startsWith('step_')) {
+    if (isStepClip) {
       lastLessonAudioKey = resolvedKey;
       if (subtitleText) lastLessonSubtitle = subtitleText;
     }
   }
   if (!force && !state.autoSpeak) {
+    if (isStepClip) {
+      stopSofiSpeech(true);
+      const st = document.getElementById('sofi-status');
+      if (st) {
+        st.textContent = stepObj
+          ? `Lección ${stepIdx + 1}: ${stepObj.title} — toca Escuchar 🎙️`
+          : `Lección ${stepIdx + 1} lista — toca Escuchar 🎙️`;
+      }
+    }
     updateSofiPlayerUI();
     return;
   }
@@ -7059,6 +7150,7 @@ function playLedaClip(clipKey, subtitleText = '', force = false, moodOverride = 
 
   try {
     const audioEl = new Audio(src);
+    audioEl.__clipKey = resolvedKey;
     audioEl.__moodOverride = moodOverride;
     currentAudio = audioEl;
     audioEl.volume = state.volume;
@@ -7079,7 +7171,11 @@ function playLedaClip(clipKey, subtitleText = '', force = false, moodOverride = 
       setOrbReaction(m, m === 'correct' ? '¡Celebrando!' : m === 'guide' ? 'Guiándote' : 'Explicando');
       startLedaAudioMeter(audioEl, analyserAttached);
       const st = document.getElementById('sofi-status');
-      if (st) st.textContent = 'Orbe Sofi (Voz Leda) está hablando... 🎙️';
+      if (st) {
+        st.textContent = (isStepClip && stepObj)
+          ? `Reproduciendo Lección ${stepIdx + 1}: ${stepObj.title} 🎙️`
+          : 'Orbe Sofi (Voz Leda) está hablando... 🎙️';
+      }
       updateSofiPlayerUI();
     };
     audioEl.onpause = () => {
@@ -7100,7 +7196,7 @@ function playLedaClip(clipKey, subtitleText = '', force = false, moodOverride = 
       stopLedaAudioMeter(true, true);
       setOrbReaction('idle', 'Serena');
       const st = document.getElementById('sofi-status');
-      if (st) st.textContent = 'El orbe reacciona a tus respuestas y al 3D ✨';
+      if (st) st.textContent = `Lección ${state.guidedStep + 1} lista — toca Escuchar o el Orbe ✨`;
       updateSofiPlayerUI();
     };
     updateSofiPlayerUI();
@@ -7124,8 +7220,9 @@ function playLedaAudio(clipKey, subtitleText = '', force = true, moodOverride = 
 }
 
 function replaySofiSpeech() {
-  const key = (state.mainTab === 'guided') ? `step_${state.guidedStep}` : (lastLessonAudioKey || 'step_0');
-  const fallbackSub = GUIDED_STEPS[state.guidedStep] ? GUIDED_STEPS[state.guidedStep].explanation : '';
+  const key = getExpectedLessonAudioKey();
+  const idx = key.startsWith('step_') ? parseInt(key.slice(5), 10) : state.guidedStep;
+  const fallbackSub = (GUIDED_STEPS[idx] || GUIDED_STEPS[state.guidedStep] || {}).explanation || '';
   const sub = (state.mainTab === 'guided') ? fallbackSub : (lastLessonSubtitle || fallbackSub);
   playLedaClip(key, sub, true, 'speaking');
 }
@@ -7140,7 +7237,8 @@ function toggleSofiPlayback() {
     currentAudio.pause();
     return;
   }
-  if (currentAudio && currentAudio.paused && currentAudio.currentTime > 0 && !currentAudio.ended) {
+  const expectedKey = getExpectedLessonAudioKey();
+  if (currentAudio && currentAudio.paused && currentAudio.currentTime > 0 && !currentAudio.ended && currentAudio.__clipKey === expectedKey) {
     currentAudio.volume = state.volume;
     currentAudio.playbackRate = state.rate;
     applyPreservesPitch(currentAudio);
@@ -7152,7 +7250,8 @@ function toggleSofiPlayback() {
 }
 
 function seekSofiRelative(deltaSec) {
-  if (!currentAudio || !Number.isFinite(currentAudio.duration) || currentAudio.duration <= 0) {
+  const expectedKey = getExpectedLessonAudioKey();
+  if (!currentAudio || currentAudio.__clipKey !== expectedKey || !Number.isFinite(currentAudio.duration) || currentAudio.duration <= 0) {
     replaySofiSpeech();
     return;
   }
@@ -7261,9 +7360,10 @@ const lookTarget = new THREE.Vector3(0.65, 0.25, 0);
 
 function createFloatingLabel(text, bgColor = 'rgba(255,255,255,0.92)', textColor = '#0f172a') {
   const dpr = 2; // Resolución Retina 2× para lectura súper nítida al acercarse a 2× en Meta Quest 3
+  const isVeryLong = text.length > 22;
   const isLong = text.length > 12;
-  const logicalW = isLong ? 420 : 256;
-  const logicalH = 96;
+  const logicalW = isVeryLong ? 500 : isLong ? 430 : 264;
+  const logicalH = 104;
   const c = document.createElement('canvas');
   c.width = logicalW * dpr;
   c.height = logicalH * dpr;
@@ -7271,23 +7371,24 @@ function createFloatingLabel(text, bgColor = 'rgba(255,255,255,0.92)', textColor
   ctx.scale(dpr, dpr);
   ctx.fillStyle = bgColor;
   ctx.beginPath();
-  ctx.roundRect(12, 16, logicalW - 24, 64, 24);
+  ctx.roundRect(10, 12, logicalW - 20, 80, 26);
   ctx.fill();
   ctx.strokeStyle = 'rgba(13,148,136,0.52)';
   ctx.lineWidth = 4;
   ctx.stroke();
   ctx.fillStyle = textColor;
-  ctx.font = isLong ? 'bold 30px Inter, sans-serif' : 'bold 34px Inter, sans-serif';
+  ctx.font = isVeryLong ? 'bold 25px Inter, sans-serif' : isLong ? 'bold 27px Inter, sans-serif' : 'bold 31px Inter, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, logicalW / 2, 48, logicalW - 44);
+  ctx.fillText(text, logicalW / 2, 55, logicalW - 44);
   const tex = new THREE.CanvasTexture(c);
   tex.anisotropy = renderer && renderer.capabilities ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 4;
   tex.minFilter = THREE.LinearFilter;
   tex.magFilter = THREE.LinearFilter;
   tex.needsUpdate = true;
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
-  sprite.scale.set(isLong ? 1.38 : 0.85, 0.32, 1);
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+  sprite.renderOrder = 25;
+  sprite.scale.set(isVeryLong ? 1.64 : isLong ? 1.40 : 0.88, 0.34, 1);
   return sprite;
 }
 
@@ -7359,10 +7460,16 @@ function initThreeXR() {
     targetCamRadius = Math.max(2.6, Math.min(10.5, targetCamRadius + e.deltaY * 0.004));
   }, { passive: true });
 
+  let _lastCamViewKey = '';
+  window._invalidateCamViewOffset = () => { _lastCamViewKey = ''; };
+
   window.addEventListener('resize', () => {
+    _lastCamViewKey = '';
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
+    targetCamRadius = getStationBaseRadius(state.station) / state.detailZoom;
+    updateDesktopCamera();
   });
 
   setupXRControllers();
@@ -7378,17 +7485,63 @@ function initThreeXR() {
       camRadius += (targetCamRadius - camRadius) * 0.1;
       updateDesktopCamera();
     } else if (labRoot) {
+      if (_lastCamViewKey !== 'clear') {
+        camera.clearViewOffset();
+        _lastCamViewKey = 'clear';
+      }
       xrTargetScale = 0.22 * state.detailZoom;
       xrCurrentScale += (xrTargetScale - xrCurrentScale) * 0.12;
       labRoot.scale.setScalar(xrCurrentScale);
     }
     renderer.render(scene, camera);
   });
+
+  function syncDesktopViewOffset() {
+    if (!camera || (renderer && renderer.xr && renderer.xr.isPresenting)) return;
+    const W = window.innerWidth || 1280;
+    const H = window.innerHeight || 720;
+    const isWide = W >= 1024;
+    const inCinema = document.body.classList.contains('cinema-mode');
+    if (inCinema) {
+      if (_lastCamViewKey !== 'clear') {
+        camera.clearViewOffset();
+        _lastCamViewKey = 'clear';
+      }
+      return;
+    }
+    const panelEl = document.getElementById('side-panel');
+    const headerEl = document.getElementById('top-header');
+    const asideEl = document.getElementById('controls-aside');
+    const panelRect = isWide && panelEl ? panelEl.getBoundingClientRect() : null;
+    const headerRect = headerEl ? headerEl.getBoundingClientRect() : null;
+    const asideRect = asideEl ? asideEl.getBoundingClientRect() : null;
+
+    const rightOcc = (panelRect && panelRect.width > 0) ? Math.max(0, Math.round(W - panelRect.left)) : 0;
+    const topOcc = headerRect ? Math.max(0, Math.round(headerRect.bottom)) : 56;
+    const botOcc = (asideRect && asideRect.height > 0) ? Math.max(0, Math.round(H - asideRect.top)) : 0;
+
+    const offsetX = isWide ? Math.round(rightOcc / 2) : 0;
+    const offsetY = Math.round((botOcc - topOcc) / 2);
+    const viewKey = `${W}x${H}:${offsetX}:${offsetY}`;
+    if (viewKey !== _lastCamViewKey) {
+      camera.setViewOffset(W, H, offsetX, offsetY, W, H);
+      _lastCamViewKey = viewKey;
+    }
+  }
+  window._syncDesktopViewOffset = syncDesktopViewOffset;
+}
+
+function getStationLookY(st = state.station) {
+  if (st === 'cell3d') return 0.55;
+  if (st === 'burette') return 0.40;
+  if (st === 'redox3d') return 0.30;
+  if (st === 'zrule') return 0.25;
+  return 0.0;
 }
 
 function updateDesktopCamera() {
-  const isWide = window.innerWidth >= 1024;
-  lookTarget.set(isWide ? 1.25 : 0, 0.15, 0);
+  if (typeof window._syncDesktopViewOffset === 'function') window._syncDesktopViewOffset();
+  lookTarget.set(0, getStationLookY(state.station), 0);
   camera.position.x = lookTarget.x + camRadius * Math.sin(camPhi) * Math.sin(camTheta);
   camera.position.y = lookTarget.y + camRadius * Math.cos(camPhi);
   camera.position.z = lookTarget.z + camRadius * Math.sin(camPhi) * Math.cos(camTheta);
@@ -7398,9 +7551,11 @@ function updateDesktopCamera() {
 const DETAIL_ZOOM_LEVELS = [1, 1.5, 2];
 
 function getStationBaseRadius(st = state.station) {
-  if (st === 'cell3d') return 7.4;
-  if (st === 'redox3d') return 6.6;
-  return 6.2;
+  const shortScreenMult = window.innerHeight < 760 ? 1.06 : 1.0;
+  const aspect = (window.innerWidth || 1280) / Math.max(1, window.innerHeight || 720);
+  const portraitMult = aspect < 0.78 ? Math.min(1.75, 0.78 / Math.max(0.42, aspect)) : 1.0;
+  const base = st === 'cell3d' ? 8.4 : st === 'redox3d' ? 7.4 : st === 'burette' ? 7.1 : st === 'zrule' ? 6.5 : 6.2;
+  return base * shortScreenMult * portraitMult;
 }
 
 function updateDetailZoomUI() {
@@ -7694,7 +7849,8 @@ function rebuildChelateGeometry() {
     }
     if (protonCount > 0) {
       const hLbl = createFloatingLabel('H⁺ (bloquean EDTA)', 'rgba(255,241,242,0.96)', '#be123c');
-      hLbl.position.set(0, -1.52, 1.25);
+      hLbl.position.set(0, -1.16, 1.10);
+      hLbl.scale.set(1.26, 0.28, 1);
       hLbl.userData = { isLabel: true };
       protonGroup.add(hLbl);
     }
@@ -8042,7 +8198,7 @@ function getStation4Pairs() {
     red: p.red || p.reduced || p.metal || p.id,
     e0: typeof p.e0 === 'number' ? p.e0 : (typeof p.E0 === 'number' ? p.E0 : 0),
     n: Number(p.n || p.electrons || 1),
-    inert: Boolean(p.inert || p.isInert || p.pt || p.electrode === 'Pt')
+    inert: Boolean(p.inert || p.inertPt || p.isInert || p.pt || p.electrode === 'Pt')
   }));
 }
 
@@ -8871,7 +9027,7 @@ function set3DStation(st) {
     targetCamPhi = 1.22;
     targetCamRadius = desiredRadius;
     updateRedox3DState();
-  } else if (st !== prevStation || targetCamRadius > 6.8) {
+  } else if (st !== prevStation || targetCamRadius > desiredRadius + 0.3) {
     targetCamRadius = desiredRadius;
   }
 
@@ -8941,6 +9097,7 @@ function renderPanel() {
   else if (state.mainTab === 'traps') renderTrapsTab(body);
   else if (state.mainTab === 'extra') renderExtraTab(body);
   else if (state.mainTab === 'exam') renderExamTab(body);
+  if (typeof updatePersonalProgressUI === 'function') updatePersonalProgressUI(false);
   refreshLucideIcons();
 }
 
@@ -8997,22 +9154,58 @@ function renderGuidedTab(body) {
   const solvedCount = solvedSet.size;
   const lessonUnlockedNext = solvedCount >= 3;
   const qObj = step.questions[state.activeQIdx] || step.questions[0];
-  const overallPct = Math.round((state.completedSteps.size / GUIDED_STEPS.length) * 100);
+  const isCurrentQSolved = solvedSet.has(state.activeQIdx);
+  const stats = getCourseProgressStats();
 
   body.innerHTML = `
-    <!-- Overall Progress -->
-    <div class="glass-card rounded-2xl p-3">
-      <div class="flex items-center justify-between text-xs mb-1.5">
-        <span class="font-extrabold text-teal-700">${step.tag}</span>
-        <span class="mono font-bold text-slate-600">${state.completedSteps.size}/${GUIDED_STEPS.length} lecciones (${overallPct}%)</span>
+    <!-- Overall Personal Progress (Preguntas + Lecciones) -->
+    <div class="glass-card rounded-2xl p-3 space-y-2">
+      <div class="flex items-center justify-between gap-2 text-xs">
+        <span class="font-extrabold text-teal-700 truncate">${step.tag}</span>
+        <span class="mono text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap shrink-0">✓ Progreso personal</span>
       </div>
-      <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
-        <div class="h-full bg-gradient-to-r from-teal-500 via-sky-500 to-emerald-500 transition-all duration-500" style="width:${overallPct}%"></div>
+      <div class="grid grid-cols-2 gap-2.5 text-[11px]">
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-bold text-slate-600">Preguntas</span>
+            <span class="mono font-extrabold text-slate-900">${stats.solvedQuestions}/${stats.totalQuestions} (${stats.questionsPct}%)</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+            <div class="h-full bg-gradient-to-r from-teal-500 to-sky-500 transition-all duration-500" style="width:${stats.questionsPct}%"></div>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-bold text-slate-600">Lecciones</span>
+            <span class="mono font-extrabold text-slate-900">${stats.completedLessons}/${stats.totalLessons} (${stats.lessonsPct}%)</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+            <div class="h-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-500" style="width:${stats.lessonsPct}%"></div>
+          </div>
+        </div>
       </div>
-      <div class="flex gap-1.5 mt-2">
-        ${GUIDED_STEPS.map((st, idx) => `
-          <button onclick="goToGuidedStep(${idx})" class="flex-1 h-2 rounded-full transition-all ${idx === state.guidedStep ? 'bg-teal-600 scale-y-125' : state.completedSteps.has(idx) ? 'bg-emerald-500' : 'bg-slate-200 hover:bg-slate-300'}" title="${st.title}"></button>
-        `).join('')}
+      <select onchange="goToGuidedStep(Number(this.value))" aria-label="Cambiar de lección" class="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-800">
+        ${GUIDED_STEPS.map((st, idx) => {
+          const lTotal = (st.questions && st.questions.length) || 3;
+          const lSolved = Math.min(lTotal, getLessonSolvedSet(idx).size);
+          const lDone = state.completedSteps.has(idx) || lSolved >= lTotal;
+          return `<option value="${idx}" ${idx === state.guidedStep ? 'selected' : ''}>${idx + 1}. ${st.title} (${lSolved}/${lTotal}${lDone ? ' ✓' : ''})</option>`;
+        }).join('')}
+      </select>
+      <div class="grid grid-cols-7 gap-1">
+        ${GUIDED_STEPS.map((st, idx) => {
+          const lTotal = (st.questions && st.questions.length) || 3;
+          const lSolved = getLessonSolvedSet(idx).size;
+          const lDone = state.completedSteps.has(idx) || lSolved >= lTotal;
+          const cls = idx === state.guidedStep
+            ? 'bg-teal-600 text-white border-teal-600 shadow-sm ring-2 ring-teal-300/60'
+            : lDone
+              ? 'bg-emerald-500 text-white border-emerald-600'
+              : lSolved > 0
+                ? 'bg-amber-100 text-amber-900 border-amber-300'
+                : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200';
+          return `<button onclick="goToGuidedStep(${idx})" title="${st.title} (${lSolved}/${lTotal})" class="mono h-6 rounded-lg border text-[10px] font-extrabold transition ${cls}">${idx + 1}${lDone ? '✓' : ''}</button>`;
+        }).join('')}
       </div>
     </div>
 
@@ -9020,7 +9213,7 @@ function renderGuidedTab(body) {
     <div class="glass-card rounded-2xl p-4 space-y-3 border-teal-200/80">
       <div class="flex items-start justify-between gap-2">
         <h2 class="big-lesson-title flex-1">${step.title}</h2>
-        <button onclick="playLedaClip('step_${step.id}', GUIDED_STEPS[${step.id}].explanation, true, 'speaking')" title="Escuchar esta lección con Voz Leda" class="glass-pill shrink-0 rounded-xl px-2.5 py-1.5 text-[11px] font-extrabold text-teal-800 flex items-center gap-1">
+        <button onclick="unlockAudioContext(); playLedaClip('step_${state.guidedStep}', GUIDED_STEPS[${state.guidedStep}].explanation, true, 'speaking')" title="Escuchar esta lección con Voz Leda" class="glass-pill shrink-0 rounded-xl px-2.5 py-1.5 text-[11px] font-extrabold text-teal-800 flex items-center gap-1">
           <i data-lucide="volume-2" class="w-3.5 h-3.5 text-teal-600"></i>
           <span class="hidden sm:inline">Escuchar</span>
         </button>
@@ -9076,15 +9269,20 @@ function renderGuidedTab(body) {
       <p class="text-sm font-extrabold text-slate-900 leading-snug pt-1">${qObj.q}</p>
 
       <div id="guided-options" class="space-y-2">
-        ${qObj.options.map((opt, idx) => `
-          <button onclick="answerGuidedQuestion(${idx})" id="g-opt-${idx}" class="quiz-opt w-full text-left p-3 rounded-xl bg-white border border-slate-200 text-xs font-medium text-slate-800 flex items-start gap-2.5 shadow-sm">
+        ${qObj.options.map((opt, idx) => {
+          const isOptSolved = isCurrentQSolved && idx === qObj.correctIdx;
+          return `
+          <button onclick="answerGuidedQuestion(${idx})" id="g-opt-${idx}" class="quiz-opt${isOptSolved ? ' correct' : ''} w-full text-left p-3 rounded-xl bg-white border border-slate-200 text-xs font-medium text-slate-800 flex items-start gap-2.5 shadow-sm">
             <span class="mono font-extrabold text-teal-600 shrink-0">${String.fromCharCode(65 + idx)})</span>
-            <span>${opt}</span>
-          </button>
-        `).join('')}
+            <span class="flex-1">${opt}</span>
+            ${isOptSolved ? '<span class="mono text-[11px] font-black text-emerald-700 shrink-0">✓</span>' : ''}
+          </button>`;
+        }).join('')}
       </div>
 
-      <div id="guided-feedback" class="hidden p-3 rounded-xl text-xs leading-relaxed font-medium"></div>
+      ${isCurrentQSolved
+        ? `<div id="guided-feedback" class="p-3 rounded-xl text-xs leading-relaxed font-medium bg-emerald-50 border border-emerald-300 text-emerald-950"><strong class="text-emerald-700">✨ ¡Pregunta dominada!</strong> ${qObj.praise}</div>`
+        : `<div id="guided-feedback" class="hidden p-3 rounded-xl text-xs leading-relaxed font-medium"></div>`}
     </div>
 
     ${lessonUnlockedNext ? `
@@ -9112,19 +9310,28 @@ function renderGuidedTab(body) {
   `;
 }
 
+let qAutoAdvanceTimer = null;
 function selectLessonQuestion(qi) {
+  if (qAutoAdvanceTimer) { clearTimeout(qAutoAdvanceTimer); qAutoAdvanceTimer = null; }
   state.activeQIdx = qi;
+  if (typeof saveAppProgress === 'function') saveAppProgress();
   renderPanel();
 }
 
 function goToGuidedStep(idx) {
-  state.guidedStep = idx;
+  if (qAutoAdvanceTimer) { clearTimeout(qAutoAdvanceTimer); qAutoAdvanceTimer = null; }
+  const safeIdx = Math.max(0, Math.min(GUIDED_STEPS.length - 1, Number(idx) || 0));
+  const wasPlaying = Boolean(currentAudio && !currentAudio.paused && !currentAudio.ended);
+  stopSofiSpeech(true);
+  state.guidedStep = safeIdx;
   state.activeQIdx = 0;
-  const step = GUIDED_STEPS[idx];
+  const step = GUIDED_STEPS[safeIdx];
+  lastLessonAudioKey = `step_${safeIdx}`;
+  lastLessonSubtitle = step.explanation || '';
   applyGuidedScene(step);
   renderPanel();
   if (typeof saveAppProgress === 'function') saveAppProgress();
-  playLedaClip(`step_${idx}`, step.explanation, false, 'speaking');
+  playLedaClip(`step_${safeIdx}`, step.explanation, wasPlaying, 'speaking');
 }
 
 function advanceAfterMastery() {
@@ -9176,11 +9383,14 @@ function answerGuidedQuestion(chosenIdx) {
     }
 
     // Auto-advance to next unsolved question inside the same lesson after a brief pause
-    setTimeout(() => {
+    if (qAutoAdvanceTimer) clearTimeout(qAutoAdvanceTimer);
+    qAutoAdvanceTimer = setTimeout(() => {
+      qAutoAdvanceTimer = null;
       if (state.mainTab !== 'guided') return;
       const nextUnsolved = [0, 1, 2].find(i => !getLessonSolvedSet(state.guidedStep).has(i));
       if (nextUnsolved !== undefined && nextUnsolved !== state.activeQIdx) {
         state.activeQIdx = nextUnsolved;
+        if (typeof saveAppProgress === 'function') saveAppProgress();
       }
       renderPanel();
     }, 1450);
@@ -9323,7 +9533,7 @@ function renderLabTab(body) {
       <div class="glass-card rounded-2xl p-4 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <h3 class="text-base font-extrabold text-slate-900">Estación 4: Celda Galvánica 3D + Nernst 0.059</h3>
-          <span class="mono text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">n = ${cell.n} e⁻</span>
+          <span class="mono text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap shrink-0">n = ${cell.n} e⁻</span>
         </div>
 
         <div class="grid grid-cols-2 gap-2">
@@ -9761,11 +9971,20 @@ function getAllFlashcards() {
   return ext;
 }
 
+const UNICODE_CHEM_FOLD = {
+  '\u2080': '0', '\u2081': '1', '\u2082': '2', '\u2083': '3', '\u2084': '4',
+  '\u2085': '5', '\u2086': '6', '\u2087': '7', '\u2088': '8', '\u2089': '9',
+  '\u2070': '0', '\u00b9': '1', '\u00b2': '2', '\u00b3': '3', '\u2074': '4',
+  '\u2075': '5', '\u2076': '6', '\u2077': '7', '\u2078': '8', '\u2079': '9',
+  '\u207a': '+', '\u208a': '+', '\u207b': '-', '\u208b': '-', '\u2212': '-'
+};
+
 function normalizeTextExtra(str) {
   return String(str || '')
+    .replace(/[\u2080-\u2089\u2070\u00b9\u00b2\u00b3\u2074-\u2079\u207a\u208a\u207b\u208b\u2212]/g, ch => UNICODE_CHEM_FOLD[ch] || ch)
     .toLowerCase()
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '');
+    .replace(/[\u0300-\u036f]/g, '');
 }
 
 function escapeHtmlExtra(str) {
@@ -9859,23 +10078,26 @@ function renderTrapsTab(body) {
         <button onclick="setFlashcardFilter('p3')" class="glass-pill ${state.fcFilter === 'p3' ? 'active' : ''} rounded-xl px-2.5 py-1 text-[11px] font-bold">3.º Parcial${p3Count ? ' (' + p3Count + ')' : ''}</button>
       </div>
       <div class="fc-scene cursor-pointer" onclick="flipFlashcard()">
-        <div class="fc-card min-h-[195px] ${state.fcFlipped ? 'flipped' : ''}">
-          <div class="fc-face absolute inset-0 rounded-2xl p-4 bg-gradient-to-br from-white to-sky-50 border border-sky-200 flex flex-col justify-between shadow-sm">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[10px] font-black uppercase tracking-widest text-teal-700">Pregunta · Toca para voltear</span>
-              ${fcParcialLabel ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">${escapeHtmlExtra(fcParcialLabel)}</span>` : ''}
+        <div class="fc-card">
+          ${!state.fcFlipped ? `
+            <div class="fc-face-enter min-h-[190px] rounded-2xl p-4 bg-gradient-to-br from-white to-sky-50 border border-sky-200 flex flex-col justify-between gap-3 shadow-sm">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-black uppercase tracking-widest text-teal-700">Pregunta · Toca para voltear</span>
+                ${fcParcialLabel ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 whitespace-nowrap">${escapeHtmlExtra(fcParcialLabel)}</span>` : ''}
+              </div>
+              <p class="text-base font-extrabold text-slate-900 leading-snug my-auto">${escapeHtmlExtra(fcQ)}</p>
+              <span class="text-[11px] text-slate-500 flex items-center gap-1"><i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i> Ver respuesta</span>
             </div>
-            <p class="text-base font-extrabold text-slate-900 leading-snug my-auto">${escapeHtmlExtra(fcQ)}</p>
-            <span class="text-[11px] text-slate-500 flex items-center gap-1"><i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i> Ver respuesta</span>
-          </div>
-          <div class="fc-face fc-back absolute inset-0 rounded-2xl p-4 bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-300 flex flex-col justify-between shadow-sm">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[10px] font-black uppercase tracking-widest text-emerald-700">Respuesta Verificada</span>
-              ${fcParcialLabel ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-white/80 text-emerald-800 border border-emerald-200">${escapeHtmlExtra(fcParcialLabel)}</span>` : ''}
+          ` : `
+            <div class="fc-face-enter min-h-[190px] rounded-2xl p-4 bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-300 flex flex-col justify-between gap-3 shadow-sm">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-black uppercase tracking-widest text-emerald-700">Respuesta Verificada</span>
+                ${fcParcialLabel ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-white/80 text-emerald-800 border border-emerald-200 whitespace-nowrap">${escapeHtmlExtra(fcParcialLabel)}</span>` : ''}
+              </div>
+              <p class="text-xs sm:text-[13px] font-semibold text-slate-800 leading-relaxed my-auto">${escapeHtmlExtra(fcA)}</p>
+              <span class="text-[11px] text-emerald-700 flex items-center gap-1"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Toca para volver a la pregunta</span>
             </div>
-            <p class="text-xs font-semibold text-slate-800 leading-relaxed my-auto">${escapeHtmlExtra(fcA)}</p>
-            <span class="text-[11px] text-emerald-700">Toca para regresar</span>
-          </div>
+          `}
         </div>
       </div>
       <div class="flex items-center justify-between gap-2">
@@ -9993,10 +10215,10 @@ function buildChuletaTableHTML(data, query) {
         <table class="w-full text-left border-collapse">
           <thead>
             <tr class="bg-teal-50/90 border-b border-teal-200 text-[10px] font-black uppercase tracking-wider text-teal-900">
-              <th class="py-2 px-2.5">Especie</th>
+              <th class="py-2 px-2">Especie</th>
               <th class="py-2 px-2">Contexto</th>
-              <th class="py-2 px-2 text-center">n e⁻</th>
-              <th class="py-2 px-2.5 text-right">Peq</th>
+              <th class="py-2 px-1.5 text-center whitespace-nowrap">n e⁻</th>
+              <th class="py-2 px-2 text-right whitespace-nowrap">Peq</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-200/70 text-xs">
@@ -10008,15 +10230,15 @@ function buildChuletaTableHTML(data, query) {
               const peq = r.peq || r.Peq || r.pesoEquivalente || '';
               return `
                 <tr class="hover:bg-sky-50/70 transition-colors">
-                  <td class="py-2 px-2.5 mono font-extrabold text-slate-900 whitespace-nowrap">${escapeHtmlExtra(especie)}</td>
+                  <td class="py-2 px-2 mono text-[11px] font-extrabold text-slate-900 max-w-[126px] leading-snug break-words">${escapeHtmlExtra(especie)}</td>
                   <td class="py-2 px-2 text-[11px] text-slate-700 leading-snug">
                     <div>${escapeHtmlExtra(contexto)}</div>
                     ${note ? `<div class="mt-0.5 text-[10px] text-slate-500 leading-snug">${escapeHtmlExtra(note)}</div>` : ''}
                   </td>
-                  <td class="py-2 px-2 text-center">
+                  <td class="py-2 px-1.5 text-center whitespace-nowrap">
                     <span class="mono inline-block px-2 py-0.5 rounded-full text-[11px] font-black bg-teal-100 text-teal-900 border border-teal-200">${escapeHtmlExtra(ne)}</span>
                   </td>
-                  <td class="py-2 px-2.5 mono text-[11px] font-bold text-slate-800 text-right whitespace-nowrap">${escapeHtmlExtra(peq)}</td>
+                  <td class="py-2 px-2 mono text-[11px] font-bold text-slate-800 text-right whitespace-nowrap">${escapeHtmlExtra(peq)}</td>
                 </tr>
               `;
             }).join('')}
@@ -10833,6 +11055,10 @@ function gradeExamSimulacro() {
   const score = rawMax > 0 ? (rawEarned / rawMax) * 10.0 : 0;
   if (!state.examGraded) state.examGraded = { A: null, B: null };
   state.examGraded[modelId] = { score, maxScore: 10.0, fieldResults, reactivoScores };
+  if (!state.examBestScores || typeof state.examBestScores !== 'object') state.examBestScores = { A: null, B: null };
+  const prevBest = typeof state.examBestScores[modelId] === 'number' ? state.examBestScores[modelId] : 0;
+  state.examBestScores[modelId] = Math.max(prevBest, Number(score.toFixed(2)));
+  if (typeof saveAppProgress === 'function') saveAppProgress();
 
   renderPanel();
   const box = document.getElementById('exam-result-box');
@@ -10910,28 +11136,193 @@ function restoreSavedThemeMode() {
 }
 
 const PROGRESS_STORAGE_KEY = 'chemspatial_progress_v1';
+const PERSONAL_IDB_NAME = 'ChemSpatialPersonalDB';
+const PERSONAL_IDB_STORE = 'progress';
+const PERSONAL_IDB_KEY = 'main';
 let resetConfirmTimer = null;
 let resetConfirmArmed = false;
 
-function saveAppProgress() {
+function openPersonalProgressDB() {
+  return new Promise((resolve, reject) => {
+    try {
+      if (typeof indexedDB === 'undefined') {
+        reject(new Error('IndexedDB unavailable'));
+        return;
+      }
+      const req = indexedDB.open(PERSONAL_IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(PERSONAL_IDB_STORE)) {
+          db.createObjectStore(PERSONAL_IDB_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error('IDB open error'));
+    } catch (e) {
+      reject(e);
+    }
+  });
+}
+
+async function idbSaveProgress(payload) {
   try {
-    const qpObj = {};
-    Object.keys(state.questionProgress || {}).forEach(k => {
-      const s = state.questionProgress[k];
-      qpObj[k] = s instanceof Set ? [...s] : Array.isArray(s) ? s : [];
+    const db = await openPersonalProgressDB();
+    await new Promise((resolve) => {
+      try {
+        const tx = db.transaction(PERSONAL_IDB_STORE, 'readwrite');
+        tx.objectStore(PERSONAL_IDB_STORE).put(payload, PERSONAL_IDB_KEY);
+        tx.oncomplete = () => { try { db.close(); } catch (_) {} resolve(); };
+        tx.onerror = tx.onabort = () => { try { db.close(); } catch (_) {} resolve(); };
+      } catch (_) {
+        try { db.close(); } catch (__) {}
+        resolve();
+      }
     });
-    const payload = {
-      guidedStep: state.guidedStep,
-      completedSteps: [...(state.completedSteps || [])],
-      questionProgress: qpObj,
-      crossedDistractors: [...(state.crossedDistractors || [])],
-      autoSpeak: Boolean(state.autoSpeak),
-      volume: Number(state.volume),
-      rate: Number(state.rate),
-      examModel: state.examModel === 'B' ? 'B' : 'A',
-      examInputs: state.examInputs || { A: {}, B: {} }
+  } catch (_) {}
+}
+
+async function idbLoadProgress() {
+  try {
+    const db = await openPersonalProgressDB();
+    return await new Promise((resolve) => {
+      try {
+        const tx = db.transaction(PERSONAL_IDB_STORE, 'readonly');
+        const req = tx.objectStore(PERSONAL_IDB_STORE).get(PERSONAL_IDB_KEY);
+        req.onsuccess = () => { const res = req.result || null; try { db.close(); } catch (_) {} resolve(res); };
+        req.onerror = () => { try { db.close(); } catch (_) {} resolve(null); };
+      } catch (_) {
+        try { db.close(); } catch (__) {}
+        resolve(null);
+      }
+    });
+  } catch (_) {
+    return null;
+  }
+}
+
+async function idbClearProgress() {
+  try {
+    const db = await openPersonalProgressDB();
+    await new Promise((resolve) => {
+      try {
+        const tx = db.transaction(PERSONAL_IDB_STORE, 'readwrite');
+        tx.objectStore(PERSONAL_IDB_STORE).delete(PERSONAL_IDB_KEY);
+        tx.oncomplete = () => { try { db.close(); } catch (_) {} resolve(); };
+        tx.onerror = tx.onabort = () => { try { db.close(); } catch (_) {} resolve(); };
+      } catch (_) {
+        try { db.close(); } catch (__) {}
+        resolve();
+      }
+    });
+  } catch (_) {}
+}
+
+function buildProgressPayload() {
+  const qpObj = {};
+  Object.keys(state.questionProgress || {}).forEach(k => {
+    const s = state.questionProgress[k];
+    const arr = s instanceof Set ? [...s] : Array.isArray(s) ? s : [];
+    qpObj[k] = arr.filter(i => Number.isInteger(i) && i >= 0 && i <= 2);
+  });
+  return {
+    v: 2,
+    updatedAt: new Date().toISOString(),
+    guidedStep: state.guidedStep,
+    activeQIdx: state.activeQIdx,
+    completedSteps: [...(state.completedSteps || [])],
+    questionProgress: qpObj,
+    crossedDistractors: [...(state.crossedDistractors || [])],
+    autoSpeak: Boolean(state.autoSpeak),
+    volume: Number(state.volume),
+    rate: Number(state.rate),
+    examModel: state.examModel === 'B' ? 'B' : 'A',
+    examInputs: state.examInputs || { A: {}, B: {} },
+    examBestScores: state.examBestScores || { A: null, B: null }
+  };
+}
+
+function countPayloadSolved(data) {
+  if (!data || typeof data !== 'object') return 0;
+  const qp = (data.questionProgress && typeof data.questionProgress === 'object') ? data.questionProgress : {};
+  let total = 0;
+  const coveredLessons = new Set();
+  Object.keys(qp).forEach(k => {
+    const arr = Array.isArray(qp[k]) ? qp[k].filter(i => Number.isInteger(i) && i >= 0 && i <= 2) : [];
+    const uniq = new Set(arr);
+    if (uniq.size > 0) {
+      coveredLessons.add(String(k));
+      total += uniq.size;
+    }
+  });
+  if (Array.isArray(data.completedSteps)) {
+    data.completedSteps.forEach(n => {
+      if (Number.isInteger(n) && n >= 0 && n < GUIDED_STEPS.length && !coveredLessons.has(String(n))) {
+        total += (GUIDED_STEPS[n]?.questions?.length || 3);
+      }
+    });
+  }
+  return total;
+}
+
+function applyProgressPayload(data) {
+  if (!data || typeof data !== 'object') return false;
+  if (Number.isInteger(data.guidedStep) && data.guidedStep >= 0 && data.guidedStep < GUIDED_STEPS.length) {
+    state.guidedStep = data.guidedStep;
+  }
+  if (Number.isInteger(data.activeQIdx) && data.activeQIdx >= 0 && data.activeQIdx <= 2) {
+    state.activeQIdx = data.activeQIdx;
+  } else {
+    state.activeQIdx = 0;
+  }
+  state.completedSteps = new Set(
+    Array.isArray(data.completedSteps)
+      ? data.completedSteps.filter(n => Number.isInteger(n) && n >= 0 && n < GUIDED_STEPS.length)
+      : []
+  );
+  state.questionProgress = {};
+  if (data.questionProgress && typeof data.questionProgress === 'object') {
+    Object.keys(data.questionProgress).forEach(k => {
+      const arr = Array.isArray(data.questionProgress[k]) ? data.questionProgress[k] : [];
+      const cleaned = arr.filter(i => Number.isInteger(i) && i >= 0 && i <= 2);
+      state.questionProgress[k] = new Set(cleaned);
+      const stepIdx = parseInt(k, 10);
+      const qLen = (GUIDED_STEPS[stepIdx] && GUIDED_STEPS[stepIdx].questions) ? GUIDED_STEPS[stepIdx].questions.length : 3;
+      if (cleaned.length >= qLen && Number.isInteger(stepIdx) && stepIdx >= 0 && stepIdx < GUIDED_STEPS.length) {
+        state.completedSteps.add(stepIdx);
+      }
+    });
+  }
+  state.crossedDistractors = new Set(
+    Array.isArray(data.crossedDistractors)
+      ? data.crossedDistractors.filter(i => Number.isInteger(i) && i >= 0 && i < DISTRACTOR_CHALLENGE.length)
+      : []
+  );
+  if (typeof data.autoSpeak === 'boolean') state.autoSpeak = data.autoSpeak;
+  if (typeof data.volume === 'number' && data.volume >= 0.1 && data.volume <= 1.0) state.volume = data.volume;
+  if (typeof data.rate === 'number' && data.rate >= 0.85 && data.rate <= 1.30) state.rate = data.rate;
+  if (data.examModel === 'A' || data.examModel === 'B') state.examModel = data.examModel;
+  if (data.examInputs && typeof data.examInputs === 'object') {
+    state.examInputs = {
+      A: (data.examInputs.A && typeof data.examInputs.A === 'object') ? data.examInputs.A : {},
+      B: (data.examInputs.B && typeof data.examInputs.B === 'object') ? data.examInputs.B : {}
     };
-    localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(payload));
+  }
+  if (data.examBestScores && typeof data.examBestScores === 'object') {
+    state.examBestScores = {
+      A: (typeof data.examBestScores.A === 'number') ? data.examBestScores.A : null,
+      B: (typeof data.examBestScores.B === 'number') ? data.examBestScores.B : null
+    };
+  }
+  return true;
+}
+
+function saveAppProgress(skipBadgeFlash = false) {
+  try {
+    window.__progressResetRequested = false;
+    const payload = buildProgressPayload();
+    try { localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(payload)); } catch (_) {}
+    idbSaveProgress(payload);
+    if (typeof updatePersonalProgressUI === 'function') updatePersonalProgressUI(!skipBadgeFlash);
   } catch (e) {}
 }
 
@@ -10950,44 +11341,119 @@ function syncVoiceControlInputs() {
     autoBtn.innerHTML = `<i data-lucide="sparkles" class="w-3 h-3"></i><span>Auto: ${state.autoSpeak ? 'ON' : 'OFF'}</span>`;
   }
   updateSofiPlayerUI();
+  if (typeof updatePersonalProgressUI === 'function') updatePersonalProgressUI(false);
 }
 
+let restoredLocalPayload = null;
 function restoreAppProgress() {
+  restoredLocalPayload = null;
   try {
     const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
-    if (!raw) {
-      syncVoiceControlInputs();
-      return;
-    }
-    const data = JSON.parse(raw);
-    if (Number.isInteger(data.guidedStep) && data.guidedStep >= 0 && data.guidedStep < GUIDED_STEPS.length) {
-      state.guidedStep = data.guidedStep;
-    }
-    if (Array.isArray(data.completedSteps)) {
-      state.completedSteps = new Set(data.completedSteps.filter(n => Number.isInteger(n) && n >= 0 && n < GUIDED_STEPS.length));
-    }
-    if (data.questionProgress && typeof data.questionProgress === 'object') {
-      state.questionProgress = {};
-      Object.keys(data.questionProgress).forEach(k => {
-        const arr = Array.isArray(data.questionProgress[k]) ? data.questionProgress[k] : [];
-        state.questionProgress[k] = new Set(arr.filter(i => Number.isInteger(i) && i >= 0 && i <= 2));
-      });
-    }
-    if (Array.isArray(data.crossedDistractors)) {
-      state.crossedDistractors = new Set(data.crossedDistractors.filter(i => Number.isInteger(i) && i >= 0 && i < DISTRACTOR_CHALLENGE.length));
-    }
-    if (typeof data.autoSpeak === 'boolean') state.autoSpeak = data.autoSpeak;
-    if (typeof data.volume === 'number' && data.volume >= 0.1 && data.volume <= 1.0) state.volume = data.volume;
-    if (typeof data.rate === 'number' && data.rate >= 0.85 && data.rate <= 1.30) state.rate = data.rate;
-    if (data.examModel === 'A' || data.examModel === 'B') state.examModel = data.examModel;
-    if (data.examInputs && typeof data.examInputs === 'object') {
-      state.examInputs = {
-        A: (data.examInputs.A && typeof data.examInputs.A === 'object') ? data.examInputs.A : {},
-        B: (data.examInputs.B && typeof data.examInputs.B === 'object') ? data.examInputs.B : {}
-      };
+    if (raw) {
+      const data = JSON.parse(raw);
+      if (applyProgressPayload(data)) {
+        restoredLocalPayload = data;
+      }
     }
   } catch (e) {}
   syncVoiceControlInputs();
+}
+
+async function restoreProgressFromIDBFallback() {
+  try {
+    const idbData = await idbLoadProgress();
+    if (!idbData || window.__progressResetRequested) return;
+    const idbSolved = countPayloadSolved(idbData);
+    const localSolved = countPayloadSolved(restoredLocalPayload);
+    const currentStats = typeof getCourseProgressStats === 'function' ? getCourseProgressStats() : { solvedQuestions: 0 };
+    const idbHasMore = idbSolved > Math.max(localSolved, currentStats.solvedQuestions);
+    const localEmptyIdbActive = !restoredLocalPayload && (idbSolved > 0 || (idbData.guidedStep || 0) > 0 || (idbData.crossedDistractors || []).length > 0);
+    if (idbHasMore || localEmptyIdbActive) {
+      applyProgressPayload(idbData);
+      try { localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(buildProgressPayload())); } catch (_) {}
+      syncVoiceControlInputs();
+      const restoredStep = GUIDED_STEPS[state.guidedStep] || GUIDED_STEPS[0];
+      lastLessonAudioKey = `step_${state.guidedStep}`;
+      lastLessonSubtitle = restoredStep.explanation || '';
+      const sofiStEl = document.getElementById('sofi-status');
+      if (sofiStEl && !state.isSpeaking) {
+        sofiStEl.textContent = `Lección ${state.guidedStep + 1}: ${restoredStep.title} — toca Escuchar 🎙️`;
+      }
+      applyGuidedScene(restoredStep);
+      renderPanel();
+      updateSofiPlayerUI();
+    }
+  } catch (_) {}
+}
+
+function exportPersonalProgress() {
+  try {
+    const payload = buildProgressPayload();
+    const stats = getCourseProgressStats();
+    const exportObj = {
+      app: 'ChemSpatial XR ESIQIE-IPN',
+      exportedAt: new Date().toISOString(),
+      summary: {
+        preguntasResueltas: `${stats.solvedQuestions}/${stats.totalQuestions}`,
+        leccionesCompletadas: `${stats.completedLessons}/${stats.totalLessons}`
+      },
+      ...payload
+    };
+    const jsonText = JSON.stringify(exportObj, null, 2);
+    const blob = new Blob([jsonText], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const datePart = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `chemspatial_mi_progreso_${datePart}.json`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 250);
+    showToast(`Respaldo descargado (${stats.solvedQuestions}/${stats.totalQuestions} preguntas) 💾`);
+    return exportObj;
+  } catch (e) {
+    showToast('No se pudo exportar el respaldo personal');
+    return null;
+  }
+}
+
+async function importPersonalProgress(fileOrData) {
+  try {
+    let data = null;
+    if (fileOrData && typeof fileOrData.text === 'function') {
+      const txt = await fileOrData.text();
+      data = JSON.parse(txt);
+    } else if (typeof fileOrData === 'string') {
+      data = JSON.parse(fileOrData);
+    } else if (fileOrData && typeof fileOrData === 'object') {
+      data = fileOrData;
+    }
+    if (!data || typeof data !== 'object' || (!('guidedStep' in data) && !('questionProgress' in data) && !('completedSteps' in data))) {
+      showToast('Archivo JSON no válido para ChemSpatial XR');
+      return false;
+    }
+    window.__progressResetRequested = false;
+    applyProgressPayload(data);
+    stopSofiSpeech(true);
+    const step = GUIDED_STEPS[state.guidedStep] || GUIDED_STEPS[0];
+    lastLessonAudioKey = `step_${state.guidedStep}`;
+    lastLessonSubtitle = step.explanation || '';
+    const stEl = document.getElementById('sofi-status');
+    if (stEl) stEl.textContent = `Lección ${state.guidedStep + 1}: ${step.title} — toca Escuchar 🎙️`;
+    applyGuidedScene(step);
+    saveAppProgress(false);
+    syncVoiceControlInputs();
+    renderPanel();
+    const stats = getCourseProgressStats();
+    showToast(`Progreso restaurado: ${stats.solvedQuestions}/${stats.totalQuestions} preguntas y ${stats.completedLessons}/${stats.totalLessons} lecciones ✅`);
+    return true;
+  } catch (e) {
+    showToast('Error al leer el archivo de respaldo JSON');
+    return false;
+  }
 }
 
 function resetSavedProgress() {
@@ -11006,7 +11472,12 @@ function resetSavedProgress() {
   resetConfirmArmed = false;
   if (resetConfirmTimer) clearTimeout(resetConfirmTimer);
   if (btn) btn.querySelector('span').textContent = 'Reiniciar progreso';
+  if (qAutoAdvanceTimer) { clearTimeout(qAutoAdvanceTimer); qAutoAdvanceTimer = null; }
+  window.__progressResetRequested = true;
+  restoredLocalPayload = null;
   try { localStorage.removeItem(PROGRESS_STORAGE_KEY); } catch (e) {}
+  idbClearProgress();
+  stopSofiSpeech(true);
   state.guidedStep = 0;
   state.activeQIdx = 0;
   state.completedSteps = new Set();
@@ -11014,10 +11485,24 @@ function resetSavedProgress() {
   state.crossedDistractors = new Set();
   state.examInputs = { A: {}, B: {} };
   state.examGraded = { A: null, B: null };
+  state.examBestScores = { A: null, B: null };
+  lastLessonAudioKey = 'step_0';
+  lastLessonSubtitle = (GUIDED_STEPS[0] && GUIDED_STEPS[0].explanation) || '';
+  const stEl = document.getElementById('sofi-status');
+  if (stEl && GUIDED_STEPS[0]) stEl.textContent = `Lección 1: ${GUIDED_STEPS[0].title} — toca Escuchar 🎙️`;
   applyGuidedScene(GUIDED_STEPS[0]);
   renderPanel();
-  showToast('Progreso del curso reiniciado desde cero ✨');
+  updatePersonalProgressUI(false);
+  updateSofiPlayerUI();
+  showToast('Progreso personal reiniciado desde cero ✨');
 }
+
+window.addEventListener('beforeunload', () => {
+  if (!window.__progressResetRequested) saveAppProgress(true);
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && !window.__progressResetRequested) saveAppProgress(true);
+});
 
 function updateMobileViewToggleUI() {
   const btn = document.getElementById('mobile-view-toggle');
@@ -11029,6 +11514,8 @@ function updateMobileViewToggleUI() {
 function toggleMobileViewMode() {
   document.body.classList.toggle('mobile-3d-view');
   updateMobileViewToggleUI();
+  if (typeof window._invalidateCamViewOffset === 'function') window._invalidateCamViewOffset();
+  if (typeof updateDesktopCamera === 'function' && camera) updateDesktopCamera();
 }
 
 function initHeaderHeightObserver() {
@@ -11047,7 +11534,11 @@ function initHeaderHeightObserver() {
   window.addEventListener('resize', syncHeaderBottom);
 }
 
-function toggleCinemaMode() { document.body.classList.toggle('cinema-mode'); }
+function toggleCinemaMode() {
+  document.body.classList.toggle('cinema-mode');
+  if (typeof window._invalidateCamViewOffset === 'function') window._invalidateCamViewOffset();
+  if (typeof updateDesktopCamera === 'function' && camera) updateDesktopCamera();
+}
 window.addEventListener('keydown', (e) => {
   const tag = document.activeElement ? document.activeElement.tagName : '';
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -11100,9 +11591,17 @@ window.addEventListener('DOMContentLoaded', () => {
   restoreSavedThemeMode();
   restoreAppProgress();
   initHeaderHeightObserver();
-  applyGuidedScene(GUIDED_STEPS[state.guidedStep] || GUIDED_STEPS[0]);
+  const initialStep = GUIDED_STEPS[state.guidedStep] || GUIDED_STEPS[0];
+  lastLessonAudioKey = `step_${state.guidedStep}`;
+  lastLessonSubtitle = initialStep.explanation || '';
+  const sofiStEl = document.getElementById('sofi-status');
+  if (sofiStEl) sofiStEl.textContent = `Lección ${state.guidedStep + 1}: ${initialStep.title} — toca Escuchar 🎙️`;
+  applyGuidedScene(initialStep);
   renderPanel();
+  updatePersonalProgressUI(false);
+  updateSofiPlayerUI();
   refreshLucideIcons();
+  restoreProgressFromIDBFallback();
 });
 </script>
 </body>
